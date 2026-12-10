@@ -496,29 +496,54 @@ export default function App() {
         return;
       }
 
-      // 1. Fetch bookshelf notebooks and general stats
-      const [notebooksRes, statsRes] = await Promise.all([
-        fetchNotebooks(),
-        fetchOverallStats()
-      ]);
+     // 1. Fetch all bookshelf books, notebooks and general stats
+const [shelfBooks, notebooksRes, statsRes] = await Promise.all([
+  fetchShelfBooks(),
+  fetchNotebooks(),
+  fetchOverallStats()
+]);
 
-      // 2. Fetch notes for every synced book in small batches so large libraries can complete.
-      const notesByBook = await mapWithConcurrency(notebooksRes.books, 6, async (bookItem) => {
-        try {
-          const notesRes = await fetchBookNotes(bookItem.bookId);
-          return (notesRes.updated || []).map((h) => ({
-            ...h,
-            bookName: bookItem.book.title,
-            bookAuthor: bookItem.book.author,
-            bookCover: bookItem.book.cover
-          }));
-        } catch (e) {
-          console.warn(`Failed downloading notes for ${bookItem.bookId}`, e);
-          return [];
-        }
-      });
+// 2. Merge notebook data into all bookshelf books
+const notebookMap = new Map(
+  notebooksRes.books.map((book) => [book.bookId, book])
+);
 
-      const resolvedHighlights = notesByBook.flat();
+const mergedBooks = shelfBooks.map((shelfBook) => {
+  const notebook = notebookMap.get(shelfBook.bookId);
+
+  if (!notebook) return shelfBook;
+
+  return {
+    ...shelfBook,
+    ...notebook,
+    book: {
+      ...shelfBook.book,
+      ...notebook.book
+    }
+  };
+});
+
+// 3. Fetch detailed notes only for bookshelf books with notebook records
+const booksWithNotes = mergedBooks.filter((book) =>
+  notebookMap.has(book.bookId)
+);
+
+const notesByBook = await mapWithConcurrency(booksWithNotes, 6, async (bookItem) => {
+  try {
+    const notesRes = await fetchBookNotes(bookItem.bookId);
+    return (notesRes.updated || []).map((h) => ({
+      ...h,
+      bookName: bookItem.book.title,
+      bookAuthor: bookItem.book.author,
+      bookCover: bookItem.book.cover
+    }));
+  } catch (e) {
+    console.warn(`Failed downloading notes for ${bookItem.bookId}`, e);
+    return [];
+  }
+});
+
+const resolvedHighlights = notesByBook.flat();
       
       // Shuffle highlights randomly instead of sorting by book/time
       for (let i = resolvedHighlights.length - 1; i > 0; i--) {
