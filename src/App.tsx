@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Compass, BookOpen, Quote, RefreshCw, AlertCircle, ChevronLeft, ChevronRight, FileText, FolderSync, PlusCircle, Trash2, BrainCircuit } from "lucide-react";
 import { PreferCategory, WeReadNotebook, WeReadHighlight, WeReadOverallStats } from "./types";
-import { fetchNotebooks, fetchOverallStats, fetchBookNotes, fetchAiAnalysis, getStoredAnalysisApiConfig, getStoredApiKey, AnalysisApiConfig } from "./api";
+import { fetchShelfBooks, fetchNotebooks, fetchOverallStats, fetchBookNotes, fetchAiAnalysis, getStoredAnalysisApiConfig, getStoredApiKey, AnalysisApiConfig } from "./api";
 import InfiniteCanvas from "./components/InfiniteCanvas";
 import SettingsPanel from "./components/SettingsPanel";
 import AnalysisSettingsPanel from "./components/AnalysisSettingsPanel";
