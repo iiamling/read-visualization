@@ -551,7 +551,7 @@ const resolvedHighlights = notesByBook.flat();
         [resolvedHighlights[i], resolvedHighlights[j]] = [resolvedHighlights[j], resolvedHighlights[i]];
       }
       const snapshot: CachedModeData = {
-        notebooks: notebooksRes.books,
+        notebooks: mergedBooks,
         stats: statsRes,
         highlights: resolvedHighlights,
         yearlyPersonality: [],
@@ -559,7 +559,7 @@ const resolvedHighlights = notesByBook.flat();
         isAiGenerated: false,
         analysisConnected: false,
         analysisModel: getStoredAnalysisApiConfig().model || "本地语义分析",
-        ...(readStoredAnalysis("weread", notebooksRes.books, resolvedHighlights) || {})
+       ...(readStoredAnalysis("weread", mergedBooks, resolvedHighlights) || {})
       };
       saveCachedData("weread", snapshot);
       applyCachedData(snapshot);
