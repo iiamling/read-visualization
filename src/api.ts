@@ -337,6 +337,46 @@ function dedupeNotebooks(books: WeReadNotebook[]): WeReadNotebook[] {
   return Array.from(map.values());
 }
 
+
+/**
+ * Fetch all books currently present on the WeRead bookshelf,
+ * including books without notes or highlights.
+ */
+export async function fetchShelfBooks(): Promise<WeReadNotebook[]> {
+  const data = await callWeReadProxy("/shelf/sync");
+  const shelfBooks = Array.isArray(data?.books) ? data.books : [];
+
+  const books: WeReadNotebook[] = shelfBooks
+    .filter((item: any) => item?.bookId || item?.book?.bookId)
+    .map((item: any) => {
+      const source = item.book || item;
+      const bookId = String(source.bookId || item.bookId);
+      const readUpdateTime = Number(
+        source.readUpdateTime || item.readUpdateTime || item.updateTime || 0
+      );
+
+      return {
+        bookId,
+        book: {
+          bookId,
+          title: source.title || item.title || "未知书名",
+          author: source.author || item.author || "未知作者",
+          cover: source.cover || item.cover || "",
+          category: source.category || item.category || "",
+          readUpdateTime,
+          finishReading: Number(source.finishReading ?? item.finishReading ?? 0)
+        },
+        reviewCount: 0,
+        noteCount: 0,
+        bookmarkCount: 0,
+        markedStatus: Number(source.finishReading ?? item.finishReading ?? 0) === 1 ? 1 : 0,
+        sort: readUpdateTime
+      };
+    });
+
+  return dedupeNotebooks(books);
+}
+
 /**
  * Fetch Overall Reading Stats
  */
